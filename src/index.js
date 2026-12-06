@@ -9,9 +9,17 @@
  *  - Rovo Agent & Native Atlassian MCP (rovo:mcp) Actions
  */
 
-import api, { fetch as forgeFetch, route } from '@forge/api';
+import ForgeApiDefault, { fetch as forgeFetchNamed, route as routeNamed } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import Resolver from '@forge/resolver';
+import ForgeResolverDefault from '@forge/resolver';
+
+const api = ForgeApiDefault?.asApp ? ForgeApiDefault : ForgeApiDefault?.default;
+const forgeFetch = forgeFetchNamed || api?.fetch;
+const route = routeNamed || api?.route;
+const Resolver =
+  typeof ForgeResolverDefault === 'function'
+    ? ForgeResolverDefault
+    : ForgeResolverDefault?.default;
 import {
   fetchLiveRecalls,
   searchLiveRecalls,
