@@ -1,0 +1,34 @@
+{
+  "name": "codegeist-2026-medrecall-graph",
+  "version": "1.0.0",
+  "description": "MedRecall Graph — Live openFDA Medical Device & Pharma Recall Intelligence, Automated Jira CAPA Orchestrator, Teamwork Graph Smart Links & Native Atlassian Rovo MCP Server for Codegeist 2026.",
+  "type": "module",
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs",
+    "test": "node test/medrecall.test.js",
+    "build": "npm run build:ui && npm test"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/kvs": "^2.1.3",
+    "@forge/resolver": "^1.6.10"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "keywords": [
+    "codegeist-2026",
+    "atlassian-forge",
+    "rovo",
+    "mcp",
+    "teamwork-graph",
+    "openfda",
+    "medtech",
+    "pharma",
+    "capa",
+    "21-cfr-820",
+    "compliance"
+  ],
+  "license": "MIT"
+}

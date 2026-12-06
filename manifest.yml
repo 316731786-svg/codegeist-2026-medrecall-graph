@@ -1,0 +1,159 @@
+modules:
+  jira:projectPage:
+    - key: medrecall-command-center
+      resource: dashboard-ui
+      resolver:
+        function: resolver-fn
+      title: MedRecall FDA Graph
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:issuePanel:
+    - key: medrecall-issue-guardian
+      resource: dashboard-ui
+      resolver:
+        function: resolver-fn
+      title: MedRecall FDA Compliance Check
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  trigger:
+    - key: medrecall-issue-guard-trigger
+      function: guard-trigger-fn
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+
+  graph:smartLink:
+    - key: fda-recall-smartlink
+      name: FDA Recall Intelligence Card
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      function: smartlink-fn
+      domains:
+        - accessdata.fda.gov
+        - fda.gov
+      subdomains: true
+      patterns:
+        - >-
+          ^https:\/\/([\w\.-]+\.)?fda\.gov\/.*$
+
+  rovo:mcp:
+    - key: medrecall-fda-mcp
+      name: MedRecall FDA MCP
+      tools:
+        - scan-fda-exposure
+        - search-live-fda
+        - launch-capa-freeze
+        - get-compliance-ledger
+
+  action:
+    - key: scan-fda-exposure
+      name: Scan Jira Project Against Live FDA Recalls
+      function: rovo-scan-exposure
+      actionVerb: GET
+      description: Fetches live U.S. openFDA medical device and drug enforcement
+        recalls and cross-matches them against active Jira tickets to calculate
+        regulatory blast radius and 21 CFR 820 SLA risk.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: The Jira project key to scan (e.g. KAN, MED, QA).
+        domain:
+          title: FDA Domain Filter
+          type: string
+          required: false
+          description: Optional domain filter — all, device, or drug (default all).
+
+    - key: search-live-fda
+      name: Search Live openFDA Recall Database
+      function: rovo-search-fda
+      actionVerb: GET
+      description: Queries live official U.S. FDA enforcement database (58,000+ device
+        and drug recalls) by keyword, manufacturer, or recall number.
+      inputs:
+        query:
+          title: Search Keyword or Recall Number
+          type: string
+          required: true
+          description: Product keyword, firm name, or FDA recall number (e.g. tubing,
+            Cardinal, Z-0465-2027, Dasatinib).
+        domain:
+          title: FDA Domain
+          type: string
+          required: false
+          description: Optional filter — all, device, or drug.
+
+    - key: launch-capa-freeze
+      name: Launch 21 CFR 820 CAPA Ticket & Freeze Jira Issue
+      function: rovo-launch-capa
+      actionVerb: CREATE
+      description: Creates a structured FDA 21 CFR Part 820 CAPA investigation ticket
+        in Jira, links it as a Blocker to the affected product ticket, adds the
+        fda-recall-hold label, and logs an immutable audit entry.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: true
+          description: Target Jira project key.
+        affectedIssueKey:
+          title: Affected Jira Issue Key
+          type: string
+          required: true
+          description: Existing Jira issue key impacted by the FDA recall (e.g. KAN-4).
+        recallNumber:
+          title: Official FDA Recall Number
+          type: string
+          required: true
+          description: Official openFDA recall number (e.g. Z-0465-2027).
+
+    - key: get-compliance-ledger
+      name: Get FDA Compliance Audit Ledger
+      function: rovo-get-ledger
+      actionVerb: GET
+      description: Returns the immutable MedRecall compliance action ledger (all CAPA
+        freezes, auto-guards, and QA dispositions) stored in Atlassian Forge
+        Storage.
+      inputs:
+        projectKey:
+          title: Jira Project Key
+          type: string
+          required: false
+          description: Optional Jira project key filter.
+
+  function:
+    - key: resolver-fn
+      handler: index.handler
+    - key: guard-trigger-fn
+      handler: index.onIssueUpdated
+    - key: smartlink-fn
+      handler: index.resolveFdaSmartLink
+    - key: rovo-scan-exposure
+      handler: index.rovoScanExposure
+    - key: rovo-search-fda
+      handler: index.rovoSearchFda
+    - key: rovo-launch-capa
+      handler: index.rovoLaunchCapa
+    - key: rovo-get-ledger
+      handler: index.rovoGetLedger
+
+resources:
+  - key: dashboard-ui
+    path: static/dashboard
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - address: 'api.fda.gov'
+          inScopeEUD: false
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/31f0aa71-f7af-4535-8ec5-aee8fbeca033

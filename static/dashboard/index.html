@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedRecall Graph — Live FDA Recall Intelligence &amp; 21 CFR 820 CAPA Hub</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="appShell" class="shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="logo-mark">MR</div>
+        <div>
+          <div class="brand-title">
+            MedRecall Graph
+            <span class="pill pill-fda">Live openFDA</span>
+            <span class="pill pill-mcp">Atlassian MCP</span>
+            <span class="pill pill-rovo">Rovo Sentinel</span>
+          </div>
+          <div id="contextMeta" class="brand-sub">Connecting to Atlassian Jira Cloud &amp; U.S. openFDA...</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span id="verdictBadge" class="pill pill-neutral">SCANNING...</span>
+        <button id="refreshBtn" class="btn-ghost" type="button">↻ Live Sync</button>
+        <button id="seedBtn" class="btn-primary" type="button">🏥 Seed 6 Real MedTech Issues</button>
+      </div>
+    </header>
+
+    <!-- Status / Toast Banner -->
+    <div id="statusBanner" class="banner hidden"></div>
+
+    <!-- Issue Panel Compact View (shown only when mounted inside jira:issuePanel) -->
+    <section id="issuePanelView" class="hidden">
+      <div id="singleIssueCard" class="panel"></div>
+    </section>
+
+    <!-- Project Command Center View (shown on jira:projectPage) -->
+    <div id="projectPageView">
+      <section class="hero-grid">
+        <div class="panel gauge-card">
+          <div class="panel-label">
+            <span>21 CFR 820 Readiness</span>
+            <span id="projectKeyTag" class="text-fda">—</span>
+          </div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 176 176">
+              <circle class="gauge-track" cx="88" cy="88" r="74"></circle>
+              <circle id="gaugeCircle" class="gauge-fill" cx="88" cy="88" r="74" stroke="#10b981" stroke-dasharray="464.95" stroke-dashoffset="464.95"></circle>
+            </svg>
+            <div class="gauge-center">
+              <div id="gaugeScore" class="gauge-score text-go">—</div>
+              <div class="gauge-sub">compliance score</div>
+            </div>
+          </div>
+          <div class="kpi-mini-row">
+            <div class="kpi-mini"><strong id="cntExposed" class="text-hold">0</strong><span>Exposed</span></div>
+            <div class="kpi-mini"><strong id="cntCapa" class="text-caution">0</strong><span>CAPAs</span></div>
+            <div class="kpi-mini"><strong id="cntClear" class="text-go">0</strong><span>Clear</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-label">
+            <span>Live openFDA Telemetry</span>
+            <span class="text-fda">Zero PII Egress</span>
+          </div>
+          <div id="fdaStatsBox" class="stats-stack">
+            <div class="stat-line"><span>Official U.S. FDA Device Recalls Indexed</span><strong id="statDeviceTotal" class="text-fda">—</strong></div>
+            <div class="stat-line"><span>Official U.S. FDA Drug Recalls Indexed</span><strong id="statDrugTotal" class="text-fda">—</strong></div>
+            <div class="stat-line"><span>Active Jira Work Items Audited</span><strong id="statJiraTotal">—</strong></div>
+            <div class="stat-line"><span>Immutable Audit Events in Forge Storage</span><strong id="statLedgerTotal" class="text-rovo">—</strong></div>
+          </div>
+          <div class="domain-filter-row">
+            <button class="filter-chip active" data-domain="all" type="button">All FDA</button>
+            <button class="filter-chip" data-domain="device" type="button">Medical Devices</button>
+            <button class="filter-chip" data-domain="drug" type="button">Pharmaceuticals</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-label">
+            <span>Automated Guardrails</span>
+            <span class="text-go">Active on Jira</span>
+          </div>
+          <div class="guardrail-list">
+            <div class="guardrail-item">
+              <strong>Real-Time Issue Trigger</strong>
+              <span><code>avi:jira:updated:issue</code> auto-tags <code>fda-recall-hold</code> &amp; posts 21 CFR 820 warnings.</span>
+            </div>
+            <div class="guardrail-item">
+              <strong>Teamwork Graph Smart Links</strong>
+              <span>Paste any <code>fda.gov</code> recall URL in Jira to render live Class I/II/III risk cards.</span>
+            </div>
+            <div class="guardrail-item">
+              <strong>Native Atlassian MCP (<code>rovo:mcp</code>)</strong>
+              <span>4 cloud-hosted compliance tools ready for Rovo Studio, Cursor &amp; Claude Code.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="impact" type="button">Jira Supply-Chain Impact Matrix</button>
+        <button class="tab-btn" data-tab="fdafeed" type="button">Live openFDA Recall Stream</button>
+        <button class="tab-btn" data-tab="ledger" type="button">CAPA &amp; Audit Sign-Off Ledger</button>
+        <button class="tab-btn" data-tab="graphmcp" type="button">Teamwork Graph &amp; MCP Hub</button>
+      </nav>
+
+      <!-- Tab 1: Impact Matrix -->
+      <section id="tab-impact" class="tab-pane active">
+        <div id="impactEmptyHint" class="empty-callout hidden">
+          <div>
+            <strong>Your Jira project has no MedTech/Pharma work items matching today's live FDA recalls yet.</strong>
+            <p>Click <em>"Seed 6 Real MedTech Issues"</em> to create 6 real Jira tickets dynamically linked to today's live openFDA Device &amp; Drug enforcement recalls — then test 1-click CAPA freezing live in Jira.</p>
+          </div>
+          <button id="seedBtnInline" class="btn-primary" type="button">🏥 Seed 6 Real MedTech Issues</button>
+        </div>
+        <div id="impactList" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 2: Live openFDA Stream -->
+      <section id="tab-fdafeed" class="tab-pane">
+        <div class="search-bar-row">
+          <input id="fdaSearchInput" type="text" placeholder="Search 58,000+ live U.S. FDA recalls (e.g. tubing, bone cement, infusion, Cardinal, Dasatinib, Z-0465-2027)..." />
+          <button id="fdaSearchBtn" class="btn-primary" type="button">Search Live openFDA</button>
+          <button id="fdaClearBtn" class="btn-ghost" type="button">Reset Latest</button>
+        </div>
+        <div id="fdaFeedList" class="card-stack"></div>
+      </section>
+
+      <!-- Tab 3: CAPA & Audit Ledger -->
+      <section id="tab-ledger" class="tab-pane">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-label">
+              <span>Immutable Forge Storage Audit Trail</span>
+              <span class="text-go">Tamper-Evident</span>
+            </div>
+            <div id="ledgerList" class="card-stack"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-label">
+              <span>21 CFR Part 820 / ISO 13485 Sign-Off Export</span>
+              <button id="exportReportBtn" class="btn-fix" type="button">Generate Report</button>
+            </div>
+            <pre id="reportOutput" class="code-console">// Click "Generate Report" to compile a live FDA compliance sign-off document directly from Jira + openFDA + Forge Storage.</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Teamwork Graph Smart Links & Native MCP -->
+      <section id="tab-graphmcp" class="tab-pane">
+        <div class="two-col">
+          <div class="panel">
+            <div class="panel-label">
+              <span>Teamwork Graph Smart Link Live Tester</span>
+              <span class="pill pill-fda">graph:smartLink</span>
+            </div>
+            <p class="helper-text">
+              Enter any live FDA recall number (e.g. <code>Z-0465-2027</code> or <code>D-0193-2027</code>) or <code>accessdata.fda.gov</code> URL to inspect the Teamwork Graph entity payload resolved by MedRecall Graph.
+            </p>
+            <div class="search-bar-row">
+              <input id="smartLinkInput" type="text" placeholder="e.g. Z-0465-2027 or https://www.accessdata.fda.gov/..." />
+              <button id="smartLinkTestBtn" class="btn-primary" type="button">Resolve Smart Link</button>
+            </div>
+            <pre id="smartLinkOutput" class="code-console">// Resolved Teamwork Graph entity JSON will appear here.</pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-label">
+              <span>Native Atlassian MCP Tools</span>
+              <span class="pill pill-mcp">rovo:mcp</span>
+            </div>
+            <p class="helper-text">
+              Exposed automatically over Atlassian's hosted MCP infrastructure (<code>app.rovo</code> + <code>rovo:mcp</code> + open-source <code>SKILL.md</code>) for Rovo Studio, Cursor, and Claude Code:
+            </p>
+            <div class="mcp-tool-list">
+              <div class="mcp-tool-card"><strong>scan-fda-exposure</strong><span>Live openFDA × Jira supply-chain blast radius scan</span></div>
+              <div class="mcp-tool-card"><strong>search-live-fda</strong><span>Query 58,000+ official U.S. FDA device &amp; drug recalls</span></div>
+              <div class="mcp-tool-card"><strong>launch-capa-freeze</strong><span>Create real 21 CFR §820.100 CAPA + Blocker link + hold label</span></div>
+              <div class="mcp-tool-card"><strong>get-compliance-ledger</strong><span>Retrieve immutable Forge Storage compliance audit trail</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="./bundle.js"></script>
+</body>
+</html>
